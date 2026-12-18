@@ -12,6 +12,8 @@ use mock::{Mock, Reply};
 const CLAUDE_USAGE: &str = "/api/oauth/usage";
 const CLAUDE_PROFILE: &str = "/api/oauth/profile";
 const CODEX_USAGE: &str = "/backend-api/wham/usage";
+#[cfg(feature = "kiro")]
+const KIRO_USAGE: &str = "/getUsageLimits";
 const CODEX_AUTH_FILE: &str = "auth.json";
 const CLAUDE_CREDENTIALS_FILE: &str = ".credentials.json";
 const CLAUDE_TOKEN: &str = "sk-ant-oat01-zone";
@@ -248,6 +250,47 @@ async fn a_discovered_home_becomes_usage_with_its_reset() {
         Availability::At(at("2026-10-08T04:00:00Z")),
         "the login is usable again when its spent weekly window resets"
     );
+}
+
+#[cfg(feature = "kiro")]
+#[tokio::test]
+async fn kiro_usage_is_read_from_a_base_the_caller_names() {
+    use aiusg::provider::kiro;
+
+    const PROFILE: &str = "arn:aws:codewhisperer:us-east-1:123456789012:profile/ABC";
+    const BODY: &str = r#"{"nextDateReset":1.7987616E9,"overageConfiguration":{"overageStatus":"DISABLED"},"subscriptionInfo":{"subscriptionTitle":"KIRO PRO+"},"usageBreakdownList":[{"displayNamePlural":"Credits","currentUsageWithPrecision":500.0,"usageLimitWithPrecision":2000.0,"nextDateReset":1.7987616E9}]}"#;
+
+    const PROFILE_USAGE: &str = "/getUsageLimits?profileArn=arn%3Aaws%3Acodewhisperer%3Aus-east-1%3A123456789012%3Aprofile%2FABC";
+
+    let mock = Mock::serve([(PROFILE_USAGE, Reply::json(BODY))]).await;
+    let credential = Credential::bearer("kiro-zone").with("profile_arn", PROFILE);
+
+    assert_eq!(kiro::base(&credential), "https://q.us-east-1.amazonaws.com");
+    let fetched = kiro::fetch_at(&http(), mock.base(), &credential)
+        .await
+        .expect("Kiro usage from the named base");
+
+    assert_eq!(fetched.plan.as_deref(), Some("KIRO PRO+"));
+    assert_eq!(fetched.windows.len(), 1);
+    assert_eq!(fetched.windows[0].name, "Credits");
+    assert_eq!(fetched.windows[0].used_percent, Some(25.0));
+    assert_eq!(fetched.windows[0].used, Some(500));
+    assert_eq!(fetched.windows[0].limit, Some(2000));
+    assert_eq!(
+        fetched.windows[0].resets_at,
+        Utc.timestamp_opt(1_798_761_600, 0).single()
+    );
+
+    let request = mock.request(PROFILE_USAGE);
+    assert_eq!(request.method, "GET");
+    assert_eq!(request.header("authorization"), Some("Bearer kiro-zone"));
+    assert_eq!(request.header("accept"), Some("application/json"));
+
+    let refusing = Mock::serve([(KIRO_USAGE, Reply::status(403))]).await;
+    let refused = kiro::fetch_at(&http(), refusing.base(), &Credential::bearer("revoked"))
+        .await
+        .expect_err("a 403 from the usage endpoint fails the fetch");
+    assert!(is_signed_out(&refused), "{refused:#}");
 }
 
 #[test]

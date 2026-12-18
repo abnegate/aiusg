@@ -28,6 +28,7 @@ cli = [
     "copilot",
     "cursor",
     "grokbot",
+    "kiro",
     "dep:clap",
     "dep:crossterm",
     "dep:rmcp",
@@ -48,6 +49,7 @@ keychain = ["dep:keyring", "dep:sha2"]
 copilot = ["dep:rusqlite"]
 cursor = ["dep:rusqlite", "dep:url"]
 grokbot = ["cursor"]
+kiro = ["dep:rusqlite"]
 
 [dependencies]
 anyhow = "1.0.104"
@@ -58,7 +60,7 @@ crossterm = { version = "0.29.0", optional = true }
 dirs = "7.0.0"
 futures = { version = "0.3.34", optional = true }
 keyring = { version = "4.2.0", optional = true }
-reqwest = { version = "0.13.5", default-features = false, features = ["json", "form", "rustls", "gzip", "http2", "charset", "system-proxy"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "form", "query", "rustls", "gzip", "http2", "charset", "system-proxy"] }
 rand = { version = "0.10.2", optional = true }
 rmcp = { version = "3.2", features = ["transport-io"], optional = true }
 schemars = { version = "1.1", optional = true }

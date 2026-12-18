@@ -10,6 +10,8 @@ pub mod gemini;
 pub mod grok;
 #[cfg(feature = "grokbot")]
 pub mod grokbot;
+#[cfg(feature = "kiro")]
+pub mod kiro;
 mod unsupported;
 
 use std::ffi::OsString;
@@ -167,7 +169,14 @@ pub async fn fetch(
         Provider::GrokBot => grokbot::fetch(http, credential).await,
         #[cfg(feature = "cursor")]
         Provider::Cursor => cursor::fetch(http, credential).await,
-        #[cfg(not(all(feature = "copilot", feature = "cursor", feature = "grokbot")))]
+        #[cfg(feature = "kiro")]
+        Provider::Kiro => kiro::fetch(http, credential).await,
+        #[cfg(not(all(
+            feature = "copilot",
+            feature = "cursor",
+            feature = "grokbot",
+            feature = "kiro"
+        )))]
         unbuilt => unsupported(unbuilt),
     }
 }
@@ -186,7 +195,14 @@ pub async fn login(provider: Provider, http: &reqwest::Client) -> Result<Discove
         Provider::GrokBot => grokbot::login(http).await,
         #[cfg(feature = "cursor")]
         Provider::Cursor => cursor::login(http).await,
-        #[cfg(not(all(feature = "copilot", feature = "cursor", feature = "grokbot")))]
+        #[cfg(feature = "kiro")]
+        Provider::Kiro => kiro::login(http).await,
+        #[cfg(not(all(
+            feature = "copilot",
+            feature = "cursor",
+            feature = "grokbot",
+            feature = "kiro"
+        )))]
         unbuilt => unsupported(unbuilt),
     }
 }
@@ -208,7 +224,14 @@ pub async fn refresh(
         Provider::GrokBot => grokbot::refresh(http, credential).await,
         #[cfg(feature = "cursor")]
         Provider::Cursor => cursor::refresh(http, credential).await,
-        #[cfg(not(all(feature = "copilot", feature = "cursor", feature = "grokbot")))]
+        #[cfg(feature = "kiro")]
+        Provider::Kiro => kiro::refresh(http, credential).await,
+        #[cfg(not(all(
+            feature = "copilot",
+            feature = "cursor",
+            feature = "grokbot",
+            feature = "kiro"
+        )))]
         unbuilt => unsupported(unbuilt),
     }
 }
@@ -226,12 +249,24 @@ pub fn discover(provider: Provider) -> Result<Vec<Discovered>> {
         Provider::GrokBot => grokbot::discover(),
         #[cfg(feature = "cursor")]
         Provider::Cursor => cursor::discover(),
-        #[cfg(not(all(feature = "copilot", feature = "cursor", feature = "grokbot")))]
+        #[cfg(feature = "kiro")]
+        Provider::Kiro => kiro::discover(),
+        #[cfg(not(all(
+            feature = "copilot",
+            feature = "cursor",
+            feature = "grokbot",
+            feature = "kiro"
+        )))]
         unbuilt => unsupported(unbuilt),
     }
 }
 
-#[cfg(not(all(feature = "copilot", feature = "cursor", feature = "grokbot")))]
+#[cfg(not(all(
+    feature = "copilot",
+    feature = "cursor",
+    feature = "grokbot",
+    feature = "kiro"
+)))]
 fn unsupported<T>(provider: Provider) -> Result<T> {
     let feature = provider
         .feature()

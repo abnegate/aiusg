@@ -14,6 +14,7 @@ pub use availability::Availability;
 const COPILOT_FEATURE: &str = "copilot";
 const CURSOR_FEATURE: &str = "cursor";
 const GROKBOT_FEATURE: &str = "grokbot";
+const KIRO_FEATURE: &str = "kiro";
 
 /// An AI service whose usage limits aiusg reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -33,11 +34,13 @@ pub enum Provider {
     GrokBot,
     /// The Cursor editor.
     Cursor,
+    /// AWS's Kiro, through a Kiro CLI login.
+    Kiro,
 }
 
 impl Provider {
     /// Every provider, built into this build or not.
-    pub const ALL: [Provider; 7] = [
+    pub const ALL: [Provider; 8] = [
         Provider::Claude,
         Provider::Codex,
         Provider::Gemini,
@@ -45,6 +48,7 @@ impl Provider {
         Provider::Grok,
         Provider::GrokBot,
         Provider::Cursor,
+        Provider::Kiro,
     ];
 
     /// The lowercase identifier used in account ids, the CLI and JSON.
@@ -57,6 +61,7 @@ impl Provider {
             Provider::Grok => "grok",
             Provider::GrokBot => "grokbot",
             Provider::Cursor => "cursor",
+            Provider::Kiro => "kiro",
         }
     }
 
@@ -70,6 +75,7 @@ impl Provider {
             Provider::Grok => "Grok",
             Provider::GrokBot => "Grok Bot",
             Provider::Cursor => "Cursor",
+            Provider::Kiro => "Kiro",
         }
     }
 
@@ -80,6 +86,7 @@ impl Provider {
             Provider::Copilot => Some(COPILOT_FEATURE),
             Provider::Cursor => Some(CURSOR_FEATURE),
             Provider::GrokBot => Some(GROKBOT_FEATURE),
+            Provider::Kiro => Some(KIRO_FEATURE),
             Provider::Claude | Provider::Codex | Provider::Gemini | Provider::Grok => None,
         }
     }
@@ -91,6 +98,7 @@ impl Provider {
             Provider::Copilot => cfg!(feature = "copilot"),
             Provider::Cursor => cfg!(feature = "cursor"),
             Provider::GrokBot => cfg!(feature = "grokbot"),
+            Provider::Kiro => cfg!(feature = "kiro"),
             Provider::Claude | Provider::Codex | Provider::Gemini | Provider::Grok => true,
         }
     }
@@ -116,7 +124,7 @@ impl FromStr for Provider {
 /// A string that names no [`Provider`] slug.
 #[derive(Debug, thiserror::Error)]
 #[error(
-    "unknown provider '{0}' (expected one of: claude, codex, gemini, copilot, grok, grokbot, cursor)"
+    "unknown provider '{0}' (expected one of: claude, codex, gemini, copilot, grok, grokbot, cursor, kiro)"
 )]
 pub struct ProviderParseError(pub String);
 
@@ -665,6 +673,7 @@ mod tests {
         assert_eq!(Provider::Copilot.feature(), Some("copilot"));
         assert_eq!(Provider::Cursor.feature(), Some("cursor"));
         assert_eq!(Provider::GrokBot.feature(), Some("grokbot"));
+        assert_eq!(Provider::Kiro.feature(), Some("kiro"));
         for provider in [
             Provider::Claude,
             Provider::Codex,
@@ -680,6 +689,7 @@ mod tests {
         assert_eq!(Provider::Copilot.is_built(), cfg!(feature = "copilot"));
         assert_eq!(Provider::Cursor.is_built(), cfg!(feature = "cursor"));
         assert_eq!(Provider::GrokBot.is_built(), cfg!(feature = "grokbot"));
+        assert_eq!(Provider::Kiro.is_built(), cfg!(feature = "kiro"));
         for provider in Provider::ALL
             .into_iter()
             .filter(|provider| provider.feature().is_none())

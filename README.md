@@ -85,7 +85,7 @@ usage and pick which one to send work to.
 | `accounts` | Stored accounts, without fetching usage |
 
 `route` and `usage` take an optional `provider` to scope to one of `claude`,
-`codex`, `gemini`, `copilot`, `grok`, `grokbot`, `cursor`. Headroom is `100 -` the used
+`codex`, `gemini`, `copilot`, `grok`, `grokbot`, `cursor`, `kiro`. Headroom is `100 -` the used
 percent of the account's most-consumed window, so the window closest to its cap
 decides the ranking. When nothing has headroom left, `route` returns a tool error
 carrying the reset times, so the caller can wait rather than retry blindly. The
@@ -131,6 +131,7 @@ you need:
 | `copilot` | The Copilot provider, including the Copilot CLI's `~/.copilot/data.db` session store (`rusqlite`) |
 | `cursor` | The Cursor provider, which reads the Cursor app's `state.vscdb` (`rusqlite`) |
 | `grokbot` | The Grok Bot provider; implies `cursor`, whose session it rides on |
+| `kiro` | The Kiro provider, which reads the Kiro CLI's `data.sqlite3` (`rusqlite`) |
 
 A provider left out of the build is still in `Provider::ALL`, and calling it
 returns an error naming the feature that adds it.
@@ -198,6 +199,7 @@ print every raw provider response, with its HTTP status, to stderr.
 | Grok | `GET cli-chat-proxy.grok.com/v1/billing?format=credits` | Credit usage per product, billing period reset |
 | Grok Bot | `POST api2.cursor.sh/aiserver.v1.DashboardService/GetSandUsageStatus` | Included usage percent for the current period, plan label and reset time |
 | Cursor | `GET cursor.com/api/usage-summary` | Included and on-demand usage, billing cycle reset |
+| Kiro | `GET q.<region>.amazonaws.com/getUsageLimits` | Plan credits (counted together with the overage cap when overage is enabled), overage, plan name and monthly reset |
 
 Reading usage never spends quota — every endpoint above is a plain read.
 
@@ -246,6 +248,16 @@ session the Cursor app already holds in its `state.vscdb` — sign in to Cursor
 first. Its token lasts about three months and renews the same way. Point
 `AIUSG_CURSOR_DB` at the database to override where it is read from.
 
+### Kiro rides on the Kiro CLI login
+
+`aiusg login kiro` and `aiusg import kiro` read the Builder ID or IAM Identity
+Center login that `kiro-cli login` stored in its `data.sqlite3`, so sign in
+there first. `login` labels the account by its email; `import` cannot ask for
+it, so it uses the directory of the start URL. AWS does not rotate the refresh
+token, so `aiusg` renews its copy without signing the Kiro CLI out. Point
+`AIUSG_KIRO_DB` at the database to override where it is read from. A Google or
+GitHub sign-in is not read yet.
+
 ## Where credentials live
 
 By default, tokens are stored in `~/.config/aiusg/credentials.json` with `0600`
@@ -291,6 +303,7 @@ provider. Use `aiusg login` for the rest.
 | `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME`, `GROK_HOME` | Honoured when importing |
 | `AIUSG_CURSOR_DB` | Path to Cursor's `state.vscdb`, if it is not in the default location |
 | `AIUSG_GROKBOT_SECRETS` | Path to the Grok Bot app's `sand-secrets.json`, if it is not in the default location |
+| `AIUSG_KIRO_DB` | Path to the Kiro CLI's `data.sqlite3`, if it is not in the default location |
 
 ## Releasing
 
