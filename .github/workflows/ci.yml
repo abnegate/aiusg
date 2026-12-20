@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        features: ['', login, keychain, copilot, cursor, grokbot]
+        features: ['', login, keychain, copilot, cursor, grokbot, kiro]
     env:
       FEATURES: ${{ matrix.features }}
     steps:

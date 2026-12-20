@@ -31,7 +31,7 @@ struct Server;
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct ProviderFilter {
-    /// Only include accounts for this provider: claude, codex, gemini, copilot, grok, grokbot, cursor
+    /// Only include accounts for this provider: claude, codex, gemini, copilot, grok, grokbot, cursor, kiro
     provider: Option<String>,
 }
 
@@ -85,7 +85,7 @@ impl ServerHandler for Server {
             .with_server_info(Implementation::new("aiusg", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "Reads usage limits across all stored AI provider accounts (Claude, Codex, \
-                 Gemini, Copilot, Grok, Cursor). Use `route` to pick the account with the most \
+                 Gemini, Copilot, Grok, Cursor, Kiro). Use `route` to pick the account with the most \
                  remaining usage before sending work to a provider; use `usage` for the full \
                  picture.",
             )
